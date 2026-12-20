@@ -14,8 +14,9 @@ Reports risky permissions under PATH. Never changes anything.
   --one-file-system      do not enter other mounted filesystems
   --help                 show this text
 
-An --exclude pattern without a slash matches a name at any depth. One with a
-slash is relative to PATH.
+An --exclude pattern without a slash matches a name at any depth. With a slash at
+the start or in the middle it is relative to PATH, so /proc means PATH/proc. A
+slash at the end is ignored. PATH itself is never excluded.
 
 Exit codes:
   0  no findings, and everything could be read
@@ -51,13 +52,15 @@ std::optional<Options> parse_options(int argc, char* argv[]) {
             options.min_severity = *severity;
             break;
         }
-        case 'e':
-            if (std::string(optarg).empty()) {
-                std::cerr << "--exclude needs a pattern\n";
+        case 'e': {
+            const std::optional<std::string> pattern = clean_exclude(optarg);
+            if (!pattern) {
+                std::cerr << "--exclude must name something below PATH, without \"..\"\n";
                 return std::nullopt;
             }
-            options.scan.excludes.push_back(optarg);
+            options.scan.excludes.push_back(*pattern);
             break;
+        }
         case 'x':
             options.scan.one_file_system = true;
             break;

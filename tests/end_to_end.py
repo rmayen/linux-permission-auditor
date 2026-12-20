@@ -249,6 +249,23 @@ class EndToEnd(unittest.TestCase):
         report = self.audit("--exclude", "a/cache", "--exclude", "/open", code=0)
         self.assertEqual(report["paths_checked"], 2)
 
+    def test_exclude_pattern_forms(self):
+        self.make_dir("a")
+        self.make_file("a/open", 0o666)
+        self.make_file("open", 0o666)
+        nested = [("a/open", "world-writable-file")]
+        both = nested + [("open", "world-writable-file")]
+        for pattern in ("/open", "./open", "//open", ".//open/"):
+            with self.subTest(pattern=pattern):
+                self.assertEqual(self.found(self.audit("--exclude", pattern, code=2)), nested)
+        # A slash at the end does not tie the pattern to the root.
+        self.audit("--exclude", "open/", code=0)
+        # An absolute path is relative to the scanned path, so this matches nothing.
+        self.assertEqual(self.found(self.audit("--exclude", self.path("open"), code=2)), both)
+        # The scanned path itself is never excluded, even by its own name.
+        name = os.path.basename(self.root)
+        self.assertEqual(self.audit("--exclude", name, code=2)["paths_checked"], 4)
+
     def test_one_file_system(self):
         # Creating a mount needs root, so use a system directory that has mounts in it.
         # macOS gives its Data volume the same device number as /, so leave that out.
@@ -292,6 +309,9 @@ class EndToEnd(unittest.TestCase):
             ["--nonsense", self.root],
             ["--min-severity", "urgent", self.root],
             ["--exclude", "", self.root],
+            ["--exclude", "/", self.root],
+            ["--exclude", "./", self.root],
+            ["--exclude", "../x", self.root],
             [self.path("missing")],
         ):
             with self.subTest(args=args):

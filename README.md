@@ -24,8 +24,17 @@ cmake --build build --parallel 2
 | --- | --- |
 | `--json` | Write JSON instead of text |
 | `--min-severity LEVEL` | Show only `low`, `medium` or `high` and above |
-| `--exclude PATTERN` | Skip matching paths and everything below them. Repeatable. Without a slash it matches a name at any depth; with a slash it is relative to the scanned path, so `/proc` works when scanning `/` |
+| `--exclude PATTERN` | Skip matching paths and everything below them. Repeatable |
 | `--one-file-system` | Do not enter other mounted filesystems |
+
+Exclude patterns use shell wildcards:
+
+- Without a slash, a pattern matches a name at any depth: `.git`, `*.o`.
+- With a slash at the start or in the middle, it is relative to the scanned path: `a/cache`, `./cache`, `/cache`.
+- Absolute paths are no exception. `--exclude /proc` works when scanning `/`, but when scanning `/home`, write `/user` rather than `/home/user`.
+- A slash at the end is ignored, so `cache/` still matches at any depth.
+- The scanned path itself is never excluded.
+- Patterns that could never match, such as `/` or `../x`, are an error.
 
 | Exit code | Meaning |
 | --- | --- |

@@ -7,6 +7,7 @@
 #include <fnmatch.h>
 #include <map>
 #include <memory>
+#include <sstream>
 #include <sys/stat.h>
 #include <system_error>
 #include <unistd.h>
@@ -70,17 +71,35 @@ void add_problem(std::string& problems, const std::string& problem) {
 
 } // namespace
 
+std::optional<std::string> clean_exclude(const std::string& pattern) {
+    std::string cleaned;
+    std::istringstream parts(pattern);
+    std::string part;
+    while (std::getline(parts, part, '/')) {
+        if (part == "..") {
+            return std::nullopt;
+        }
+        if (!part.empty() && part != ".") {
+            cleaned += '/';
+            cleaned += part;
+        }
+    }
+    if (cleaned.empty()) {
+        return std::nullopt;
+    }
+    // Slashes at the very end do not count, so "cache/" means the same as "cache".
+    const bool tied_to_root = pattern.find('/') < pattern.find_last_not_of('/');
+    return tied_to_root ? cleaned : cleaned.substr(1);
+}
+
 bool is_excluded(const std::string& relative_path, const std::vector<std::string>& patterns) {
-    for (std::string pattern : patterns) {
-        if (pattern.size() > 1 && pattern.back() == '/') {
-            pattern.pop_back();
-        }
-        const bool has_slash = pattern.find('/') != std::string::npos;
-        if (has_slash && pattern.front() == '/') {
-            pattern.erase(0, 1);
-        }
-        const std::string subject = has_slash ? relative_path : base_name(relative_path);
-        if (fnmatch(pattern.c_str(), subject.c_str(), FNM_PATHNAME) == 0) {
+    const std::string name = base_name(relative_path);
+    for (const std::string& pattern : patterns) {
+        const bool tied_to_root = pattern.front() == '/';
+        const int result =
+            tied_to_root ? fnmatch(pattern.c_str() + 1, relative_path.c_str(), FNM_PATHNAME)
+                         : fnmatch(pattern.c_str(), name.c_str(), 0);
+        if (result == 0) {
             return true;
         }
     }

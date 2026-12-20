@@ -13,6 +13,7 @@
 #include <string>
 #include <sys/stat.h>
 #include <unistd.h>
+#include <vector>
 
 // The IDs of the rules a file breaks, joined with spaces.
 static std::string rules_for(const FileInfo& file) {
@@ -118,17 +119,42 @@ static void test_severity() {
     CHECK(!parse_severity(""));
 }
 
+// Cleans the patterns first, as the command line does.
+static bool excluded(const std::string& relative_path, const std::vector<std::string>& patterns) {
+    std::vector<std::string> cleaned;
+    for (const std::string& pattern : patterns) {
+        cleaned.push_back(clean_exclude(pattern).value());
+    }
+    return is_excluded(relative_path, cleaned);
+}
+
 static void test_exclude() {
-    CHECK(is_excluded("a/b/.git", {".git"}));
-    CHECK(is_excluded("a/x.o", {"*.o"}));
-    CHECK(!is_excluded("a/git", {".git"}));
-    CHECK(is_excluded("build", {"build/"}));
-    CHECK(is_excluded("proc", {"/proc"}));
-    CHECK(!is_excluded("a/proc", {"/proc"}));
-    CHECK(is_excluded("a/cache", {"a/cache"}));
-    CHECK(is_excluded("a/cache", {"nothing", "*/cache"}));
-    CHECK(!is_excluded("a/b/cache", {"*/cache"}));
-    CHECK(!is_excluded("a", {}));
+    CHECK(excluded("a/b/.git", {".git"}));
+    CHECK(excluded("a/x.o", {"*.o"}));
+    CHECK(!excluded("a/git", {".git"}));
+    CHECK(excluded("build", {"build/"}));
+    CHECK(excluded("proc", {"/proc"}));
+    CHECK(!excluded("a/proc", {"/proc"}));
+    CHECK(excluded("a/cache", {"a/cache"}));
+    CHECK(excluded("a/cache", {"nothing", "*/cache"}));
+    CHECK(!excluded("a/b/cache", {"*/cache"}));
+    CHECK(!excluded("a", {}));
+
+    // A slash at the end does not tie the pattern to the root.
+    CHECK(excluded("a/build", {"build/"}));
+    CHECK(excluded("a/build", {"build//"}));
+    // "./" and repeated slashes.
+    CHECK(excluded("name", {"./name"}));
+    CHECK(!excluded("a/name", {"./name"}));
+    CHECK(excluded("a/cache", {"a//cache"}));
+    CHECK(excluded("a/cache", {"a/./cache/"}));
+    CHECK(excluded("proc", {"//proc"}));
+    // An absolute path is still relative to the root.
+    CHECK(!excluded("user", {"/home/user"}));
+    CHECK(excluded("home/user", {"/home/user"}));
+    for (const std::string pattern : {"", "/", "//", ".", "./", "..", "../a", "a/../b"}) {
+        CHECK(!clean_exclude(pattern));
+    }
 }
 
 static void test_escaping() {

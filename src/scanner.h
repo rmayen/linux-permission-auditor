@@ -5,6 +5,7 @@
 
 #include <cstddef>
 #include <functional>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -25,8 +26,15 @@ struct ScanSummary {
     std::vector<Unreadable> unreadable;
 };
 
-// A pattern without a slash matches a name at any depth. A pattern with a slash
-// matches the path relative to the scan root, and * does not cross a slash.
+// Puts an --exclude pattern into the form is_excluded expects. A slash at the
+// start or in the middle ties the pattern to the scan root, and the result then
+// starts with a slash. Extra slashes and "." parts are dropped. Returns nothing
+// for patterns that could never match: empty ones, the root itself, and "..".
+std::optional<std::string> clean_exclude(const std::string& pattern);
+
+// A pattern that starts with a slash is compared with the whole path relative to
+// the scan root, and * does not cross a slash. Others are compared with the name.
+// The scan root itself is never excluded.
 bool is_excluded(const std::string& relative_path, const std::vector<std::string>& patterns);
 
 // Calls on_file for the root and everything below it. Symlinks are reported but
