@@ -99,6 +99,29 @@ static void test_sensitive_files() {
     CHECK_EQUAL(rules_for(S_IFDIR | 0755, "shadow"), "");
 }
 
+// IDs, severities and advice are part of the interface, so a change here should
+// be deliberate.
+static void test_rule_table() {
+    std::string table;
+    for (const Rule& rule : all_rules()) {
+        table += rule.id + " | " + to_string(rule.severity) + " | " + rule.fix + "\n";
+    }
+    CHECK_EQUAL(
+        table,
+        "world-writable-file | high | chmod o-w\n"
+        "world-writable-dir | high | chmod o-w, or chmod +t if it must stay shared\n"
+        "sensitive-world-readable | high | chmod go-rwx, and replace the secret if it may have "
+        "been read\n"
+        "sensitive-group-readable | medium | chmod g-rwx unless the group needs it\n"
+        "setuid-executable | medium | chmod u-s unless the program needs it\n"
+        "group-writable-executable | medium | chmod g-w\n"
+        "unknown-owner | medium | chown -h to an existing user (-h changes a link itself, not "
+        "its target)\n"
+        "unknown-group | medium | chgrp -h to an existing group (-h changes a link itself, not "
+        "its target)\n"
+        "setgid-executable | low | chmod g-s unless the program needs it\n");
+}
+
 static void test_severity() {
     CHECK(Severity::low < Severity::medium && Severity::medium < Severity::high);
     CHECK(parse_severity("medium") == Severity::medium);
@@ -170,6 +193,7 @@ int main() {
     test_group_writable_executable();
     test_unknown_accounts();
     test_sensitive_files();
+    test_rule_table();
     test_severity();
     test_exclude();
     test_escaping();

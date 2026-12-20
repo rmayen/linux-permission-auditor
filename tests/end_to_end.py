@@ -162,6 +162,21 @@ class EndToEnd(unittest.TestCase):
             [("orphan", "unknown-owner"), ("orphan", "unknown-group")],
         )
 
+    @unittest.skipUnless(IS_ROOT, "only root can give a link to an unused ID")
+    def test_advice_for_links_does_not_touch_the_target(self):
+        self.make_file("target")
+        os.symlink("target", self.path("link"))
+        os.lchown(self.path("link"), UNUSED_ID, UNUSED_ID)
+        before = os.lstat(self.path("target"))
+        report = self.audit(code=2)
+        self.assertEqual(self.found(report), [("link", "unknown-owner"), ("link", "unknown-group")])
+        for finding in report["findings"]:
+            command, option = finding["fix"].split()[:2]
+            subprocess.run([command, option, "0", self.path("link")], check=True)
+        self.audit(code=0)
+        # chown on the target would change its ctime even if the owner stayed the same.
+        self.assertEqual(os.lstat(self.path("target")).st_ctime_ns, before.st_ctime_ns)
+
     def test_odd_file_names(self):
         names = ["new\nline", 'quo"te', "back\\slash", "esc\x1b[31m", "caf\xe9", " space ", "-dash"]
         for name in names:

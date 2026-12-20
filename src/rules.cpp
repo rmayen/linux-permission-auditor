@@ -106,10 +106,10 @@ const std::vector<Rule>& all_rules() {
          group_writable_executable},
         {"unknown-owner", Severity::medium,
          "the owner ID has no account, so a future account could inherit the file",
-         "chown to an existing user", unknown_owner},
+         "chown -h to an existing user (-h changes a link itself, not its target)", unknown_owner},
         {"unknown-group", Severity::medium,
          "the group ID has no entry, so a future group could inherit the file",
-         "chgrp to an existing group", unknown_group},
+         "chgrp -h to an existing group (-h changes a link itself, not its target)", unknown_group},
         {"setgid-executable", Severity::low, "runs with the rights of the file's group",
          "chmod g-s unless the program needs it", setgid_executable},
     };
