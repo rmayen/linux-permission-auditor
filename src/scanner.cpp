@@ -23,8 +23,9 @@ struct CloseDir {
 
 // Returns 0 or an errno value. If reading stops partway, names keeps what was read.
 int list_directory(const std::string& path, bool follow_symlink, std::vector<std::string>& names) {
-    // O_NOFOLLOW: if the directory was swapped for a symlink after lstat, fail
-    // instead of walking somewhere else.
+    // O_NOFOLLOW: if this directory was swapped for a symlink after lstat, fail
+    // instead of following it. It covers only the last part of the path, so a
+    // swapped parent directory can still lead the scan somewhere else.
     const int flags = O_RDONLY | O_DIRECTORY | O_CLOEXEC | (follow_symlink ? 0 : O_NOFOLLOW);
     const int fd = open(path.c_str(), flags);
     if (fd < 0) {
