@@ -13,4 +13,10 @@ if(SANITIZE)
   add_link_options(-fsanitize=address,undefined)
 endif()
 
+# Everything except main, so the unit tests can link it too.
+add_library(auditor STATIC
+  src/rules.cpp
+)
+target_include_directories(auditor PUBLIC src)
+
 add_executable(permission-auditor src/main.cpp)
