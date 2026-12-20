@@ -106,6 +106,10 @@ bool is_excluded(const std::string& relative_path, const std::vector<std::string
     return false;
 }
 
+bool is_other_file_system(const ScanOptions& options, dev_t root_device, dev_t device) {
+    return options.one_file_system && device != root_device;
+}
+
 ScanSummary scan(const ScanOptions& options, const std::function<void(const FileInfo&)>& on_file,
                  const AccountLookups& accounts) {
     // The user named the root, so a symlink there is followed (stat, not lstat).
@@ -132,7 +136,7 @@ ScanSummary scan(const ScanOptions& options, const std::function<void(const File
             summary.unreadable.push_back({path, error_text(errno)});
             continue;
         }
-        if (options.one_file_system && status.st_dev != root_status.st_dev) {
+        if (is_other_file_system(options, root_status.st_dev, status.st_dev)) {
             continue;
         }
 

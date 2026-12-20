@@ -268,11 +268,12 @@ class EndToEnd(unittest.TestCase):
         name = os.path.basename(self.root)
         self.assertEqual(self.audit("--exclude", name, code=2)["paths_checked"], 4)
 
+    @unittest.skipUnless(sys.platform == "linux", "no safe directory with a mount inside it")
     def test_one_file_system(self):
-        # Creating a mount needs root, so use a system directory that has mounts in it.
-        # macOS gives its Data volume the same device number as /, so leave that out.
-        root = "/System/Volumes" if sys.platform == "darwin" else "/dev"
-        skip = "Data"
+        # Creating a mount needs root. On Linux, /dev holds only device nodes and
+        # has small virtual filesystems such as /dev/pts mounted inside it. On
+        # other systems only the unit test covers the device comparison.
+        root = "/dev"
         device = os.lstat(root).st_dev
         expected, other_mounts, pending = 0, 0, [root]
         while pending:
@@ -283,10 +284,10 @@ class EndToEnd(unittest.TestCase):
                 continue
             expected += 1
             if stat.S_ISDIR(status.st_mode) and os.access(path, os.R_OK | os.X_OK):
-                pending += [os.path.join(path, name) for name in os.listdir(path) if name != skip]
+                pending += [os.path.join(path, name) for name in os.listdir(path)]
         if other_mounts == 0:
             self.skipTest("no mounts inside " + root)
-        result = self.run_program("--json", "--one-file-system", "--exclude", skip, root)
+        result = self.run_program("--json", "--one-file-system", root)
         self.assertEqual(json.loads(result.stdout)["paths_checked"], expected)
 
     def test_nothing_is_modified(self):

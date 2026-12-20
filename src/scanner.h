@@ -7,6 +7,7 @@
 #include <functional>
 #include <optional>
 #include <string>
+#include <sys/types.h>
 #include <vector>
 
 struct ScanOptions {
@@ -36,6 +37,9 @@ std::optional<std::string> clean_exclude(const std::string& pattern);
 // the scan root, and * does not cross a slash. Others are compared with the name.
 // The scan root itself is never excluded.
 bool is_excluded(const std::string& relative_path, const std::vector<std::string>& patterns);
+
+// True if --one-file-system is on and the path is on a different device.
+bool is_other_file_system(const ScanOptions& options, dev_t root_device, dev_t device);
 
 // Calls on_file for the root and everything below it. Symlinks are reported but
 // never followed, except when the root itself is one. Throws std::system_error

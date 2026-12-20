@@ -180,6 +180,14 @@ static void test_exclude() {
     }
 }
 
+static void test_one_file_system() {
+    ScanOptions options;
+    CHECK(!is_other_file_system(options, 1, 2));
+    options.one_file_system = true;
+    CHECK(is_other_file_system(options, 1, 2));
+    CHECK(!is_other_file_system(options, 1, 1));
+}
+
 static void test_escaping() {
     const std::string e_acute = "\xc3\xa9";
     CHECK_EQUAL(escape_text("plain " + e_acute), "plain " + e_acute);
@@ -243,6 +251,7 @@ int main() {
     test_rule_table();
     test_severity();
     test_exclude();
+    test_one_file_system();
     test_escaping();
     test_output();
     return finish_tests();
