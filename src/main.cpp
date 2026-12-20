@@ -1,64 +1,60 @@
-#include <filesystem>
+#include "options.h"
+#include "output.h"
+#include "rules.h"
+#include "scanner.h"
+
+#include <exception>
 #include <iostream>
-#include <string>
-#include <vector>
+#include <optional>
 
-namespace fs = std::filesystem;
+namespace {
 
-struct Finding {
-    std::string path;
-    std::string severity;
-    std::string reason;
-};
+enum ExitCode { exit_clean = 0, exit_error = 1, exit_findings = 2, exit_incomplete = 3 };
 
-bool has_permission(fs::perms value, fs::perms bit) {
-    return (value & bit) != fs::perms::none;
+int run(const Options& options) {
+    Report report;
+    report.root = options.scan.root;
+    report.summary = scan(options.scan, [&](const FileInfo& file) {
+        for (const Finding& finding : check_file(file)) {
+            if (finding.rule->severity >= options.min_severity) {
+                report.findings.push_back(finding);
+            }
+        }
+    });
+
+    if (options.json) {
+        write_json(std::cout, report);
+    } else {
+        write_text(std::cout, report);
+    }
+    // A full disk or closed stdout must not look like a finished report.
+    if (!std::cout.flush()) {
+        std::cerr << "permission-auditor: could not write the report\n";
+        return exit_error;
+    }
+
+    if (!report.findings.empty()) {
+        return exit_findings;
+    }
+    return report.summary.unreadable.empty() ? exit_clean : exit_incomplete;
 }
 
+} // namespace
+
 int main(int argc, char* argv[]) {
-    if (argc != 2) {
-        std::cerr << "Usage: permission-auditor <directory>\n";
-        return 1;
-    }
-
-    const fs::path root = argv[1];
-    if (!fs::exists(root)) {
-        std::cerr << "Directory does not exist\n";
-        return 1;
-    }
-
-    std::vector<Finding> findings;
-    std::size_t checked = 0;
-
-    for (const auto& entry : fs::recursive_directory_iterator(root, fs::directory_options::skip_permission_denied)) {
-        std::error_code error;
-        const auto status = entry.symlink_status(error);
-        if (error) {
-            continue;
+    try {
+        const std::optional<Options> options = parse_options(argc, argv);
+        if (!options) {
+            std::cerr << "Try --help for the options\n";
+            return exit_error;
         }
-
-        checked++;
-        const auto permissions = status.permissions();
-        const auto path = entry.path().string();
-        const bool worldWrite = has_permission(permissions, fs::perms::others_write);
-        const bool groupWrite = has_permission(permissions, fs::perms::group_write);
-        const bool executable = has_permission(permissions, fs::perms::owner_exec) ||
-                                has_permission(permissions, fs::perms::group_exec) ||
-                                has_permission(permissions, fs::perms::others_exec);
-
-        if (worldWrite) {
-            findings.push_back({path, "high", "world-writable path"});
-        } else if (groupWrite && executable) {
-            findings.push_back({path, "medium", "group-writable executable path"});
+        if (options->help) {
+            std::cout << usage();
+            return exit_clean;
         }
+        return run(*options);
+    } catch (const std::exception& error) {
+        std::cerr << "permission-auditor: " << error.what() << "\n";
+        return exit_error;
     }
-
-    std::cout << "Paths checked: " << checked << "\n";
-    std::cout << "Findings: " << findings.size() << "\n";
-
-    for (const auto& finding : findings) {
-        std::cout << "[" << finding.severity << "] " << finding.path << " - " << finding.reason << "\n";
-    }
-
-    return findings.empty() ? 0 : 2;
 }

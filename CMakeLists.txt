@@ -17,6 +17,7 @@ endif()
 add_library(auditor STATIC
   src/accounts.cpp
   src/escape.cpp
+  src/options.cpp
   src/output.cpp
   src/rules.cpp
   src/scanner.cpp
@@ -24,3 +25,4 @@ add_library(auditor STATIC
 target_include_directories(auditor PUBLIC src)
 
 add_executable(permission-auditor src/main.cpp)
+target_link_libraries(permission-auditor PRIVATE auditor)
