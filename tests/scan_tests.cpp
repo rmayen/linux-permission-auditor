@@ -4,6 +4,7 @@
 #include "check.h"
 #include "scanner.h"
 
+#include <cerrno>
 #include <cstdlib>
 #include <filesystem>
 #include <fstream>
@@ -98,9 +99,21 @@ static void test_directory_swapped_for_a_symlink_is_not_followed() {
     CHECK(summary.unreadable.size() == 1 && summary.unreadable[0].path == dir.string());
 }
 
+// readdir leaves errno alone at the end of a directory, so a value left over from
+// earlier must not be taken for a read error.
+static void test_old_errno_is_not_a_read_error() {
+    const TempDir temp;
+    make_file(temp.path / "a");
+    const ScanSummary summary =
+        scan(options_for(temp.path), [](const FileInfo&) { errno = EIO; });
+    CHECK(summary.paths_checked == 2);
+    CHECK(summary.unreadable.empty());
+}
+
 int main() {
     test_failed_lookup_is_reported_for_every_path();
     test_missing_accounts_reach_the_rules();
     test_directory_swapped_for_a_symlink_is_not_followed();
+    test_old_errno_is_not_a_read_error();
     return finish_tests();
 }

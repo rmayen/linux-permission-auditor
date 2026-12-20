@@ -139,6 +139,15 @@ class EndToEnd(unittest.TestCase):
         self.assertIn(b"Could not read: 1\n", self.run_program(self.root).stdout)
 
     @unittest.skipIf(IS_ROOT, "root can read every directory")
+    def test_unreadable_path_is_escaped(self):
+        self.make_dir("lock\ned", 0o000)
+        self.addCleanup(os.chmod, self.path("lock\ned"), 0o700)
+        result = self.run_program(self.root)
+        self.assertEqual(result.returncode, 3)
+        self.assertIn(b"/lock\\ned: Permission denied\n", result.stdout)
+        self.assertEqual(result.stdout.count(b"\n"), 4)
+
+    @unittest.skipIf(IS_ROOT, "root can read every directory")
     def test_unreadable_root_is_not_clean(self):
         self.set_mode(self.root, 0o000)
         self.addCleanup(os.chmod, self.root, 0o700)
