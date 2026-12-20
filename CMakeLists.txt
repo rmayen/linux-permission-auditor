@@ -16,6 +16,8 @@ endif()
 # Everything except main, so the unit tests can link it too.
 add_library(auditor STATIC
   src/accounts.cpp
+  src/escape.cpp
+  src/output.cpp
   src/rules.cpp
   src/scanner.cpp
 )
