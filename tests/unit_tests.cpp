@@ -48,12 +48,22 @@ static void test_special_bits() {
     CHECK_EQUAL(rules_for(S_IFREG | 06755), "setuid-executable setgid-executable");
     CHECK_EQUAL(rules_for(S_IFREG | 04644), "");
     CHECK_EQUAL(rules_for(S_IFREG | 02744), "");
+    // Execute for only the owner, only the group and only others.
+    CHECK_EQUAL(rules_for(S_IFREG | 04700), "setuid-executable");
+    CHECK_EQUAL(rules_for(S_IFREG | 04610), "setuid-executable");
+    CHECK_EQUAL(rules_for(S_IFREG | 04601), "setuid-executable");
+    CHECK_EQUAL(rules_for(S_IFREG | 02700), "");
+    CHECK_EQUAL(rules_for(S_IFREG | 02610), "setgid-executable");
+    CHECK_EQUAL(rules_for(S_IFREG | 02601), "");
     CHECK_EQUAL(rules_for(S_IFDIR | 02755), "");
 }
 
 static void test_group_writable_executable() {
     CHECK_EQUAL(rules_for(S_IFREG | 0775), "group-writable-executable");
     CHECK_EQUAL(rules_for(S_IFREG | 0664), "");
+    CHECK_EQUAL(rules_for(S_IFREG | 0720), "group-writable-executable");
+    CHECK_EQUAL(rules_for(S_IFREG | 0630), "group-writable-executable");
+    CHECK_EQUAL(rules_for(S_IFREG | 0621), "group-writable-executable");
     CHECK_EQUAL(rules_for(S_IFDIR | 0775), "");
 }
 
@@ -87,6 +97,19 @@ static void test_sensitive_files() {
     CHECK_EQUAL(rules_for(S_IFREG | 0644, "ssh_host_rsa_key.pub"), "");
     CHECK_EQUAL(rules_for(S_IFREG | 0644, "id_rsa/readme"), "");
     CHECK_EQUAL(rules_for(S_IFDIR | 0755, "shadow"), "");
+
+    // One example for each entry in sensitive_names().
+    const std::vector<std::string> examples = {
+        "id_rsa",        "id_dsa",           "id_ecdsa",   "id_ecdsa_sk", "id_ed25519",
+        "id_ed25519_sk", "ssh_host_dsa_key", "server.key", "cert.p12",    "cert.pfx",
+        ".netrc",        ".git-credentials", ".pgpass",    ".env",        "shadow",
+        "gshadow",
+    };
+    CHECK(examples.size() == sensitive_names().size());
+    for (const std::string& name : examples) {
+        CHECK_EQUAL(name + ": " + rules_for(S_IFREG | 0644, "dir/" + name),
+                    name + ": sensitive-world-readable");
+    }
 }
 
 // IDs, severities and advice are part of the interface, so a change here should
@@ -172,6 +195,9 @@ static void test_escaping() {
     CHECK(is_valid_utf8("\xe2\x82\xac \xf0\x9f\x98\x80"));
     CHECK(!is_valid_utf8("\xc0\xaf"));         // overlong slash
     CHECK(!is_valid_utf8("\xe0\x80\xaf"));     // overlong slash
+    CHECK(!is_valid_utf8("\xf0\x80\x80\xaf")); // overlong slash
+    CHECK(!is_valid_utf8("\xf0\x8f\xbf\xbf")); // overlong U+FFFF
+    CHECK(is_valid_utf8("\xf0\x90\x80\x80"));  // U+10000, the first that needs 4 bytes
     CHECK(!is_valid_utf8("\xed\xa0\x80"));     // surrogate
     CHECK(!is_valid_utf8("\xf4\x90\x80\x80")); // above U+10FFFF
     CHECK(!is_valid_utf8("\xe2\x82"));         // cut short
