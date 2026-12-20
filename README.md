@@ -160,3 +160,7 @@ ctest --test-dir build-asan --output-on-failure
 - Paths longer than the system limit (4096 bytes on Linux, 1024 on macOS) are counted as unreadable.
 - Escaping does not cover Unicode direction marks, which can make a name look different in a terminal.
 - On macOS, `/` and its Data volume can report the same device number, so `--one-file-system` does not separate them.
+
+## License
+
+MIT. See [LICENSE](LICENSE).
