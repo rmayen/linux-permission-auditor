@@ -18,11 +18,12 @@ std::string quoted(const std::string& text) {
     return "\"" + escape_json(text) + "\"";
 }
 
-// path_hex holds the exact bytes when the name is not valid UTF-8.
-void write_json_path(std::ostream& out, const std::string& path) {
-    out << "\"path\": " << quoted(path);
-    if (!is_valid_utf8(path)) {
-        out << ", \"path_hex\": " << quoted(to_hex(path));
+// When the name is not valid UTF-8, a second field, such as path_hex, holds the
+// exact bytes.
+void write_json_name(std::ostream& out, const std::string& key, const std::string& name) {
+    out << quoted(key) << ": " << quoted(name);
+    if (!is_valid_utf8(name)) {
+        out << ", " << quoted(key + "_hex") << ": " << quoted(to_hex(name));
     }
 }
 
@@ -45,15 +46,16 @@ void write_text(std::ostream& out, const Report& report) {
 }
 
 void write_json(std::ostream& out, const Report& report) {
-    out << "{\n"
-        << "  \"root\": " << quoted(report.root) << ",\n"
+    out << "{\n  ";
+    write_json_name(out, "root", report.root);
+    out << ",\n"
         << "  \"paths_checked\": " << report.summary.paths_checked << ",\n"
         << "  \"findings\": [";
     for (std::size_t i = 0; i < report.findings.size(); i++) {
         const Finding& finding = report.findings[i];
         const Rule& rule = *finding.rule;
         out << (i == 0 ? "\n    {" : ",\n    {");
-        write_json_path(out, finding.path);
+        write_json_name(out, "path", finding.path);
         out << ", \"rule\": " << quoted(rule.id)
             << ", \"severity\": " << quoted(to_string(rule.severity))
             << ", \"mode\": " << quoted(mode_text(finding.mode))
@@ -63,7 +65,7 @@ void write_json(std::ostream& out, const Report& report) {
     const std::vector<Unreadable>& unreadable = report.summary.unreadable;
     for (std::size_t i = 0; i < unreadable.size(); i++) {
         out << (i == 0 ? "\n    {" : ",\n    {");
-        write_json_path(out, unreadable[i].path);
+        write_json_name(out, "path", unreadable[i].path);
         out << ", \"error\": " << quoted(unreadable[i].error) << "}";
     }
     out << (unreadable.empty() ? "]\n" : "\n  ]\n") << "}\n";

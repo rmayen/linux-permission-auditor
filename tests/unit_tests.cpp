@@ -200,6 +200,12 @@ static void test_output() {
         "\"path\": \"r/a\\u000a\\ufffd\", \"path_hex\": \"722f610aff\"";
     CHECK(json.str().find(path_fields) != std::string::npos);
     CHECK(json.str().find("{\"path\": \"r/b\", \"error\"") != std::string::npos);
+    CHECK(json.str().find("{\n  \"root\": \"r\",\n") == 0);
+
+    report.root = "r\xff";
+    std::ostringstream odd_root;
+    write_json(odd_root, report);
+    CHECK(odd_root.str().find("{\n  \"root\": \"r\\ufffd\", \"root_hex\": \"72ff\",\n") == 0);
 }
 
 int main() {

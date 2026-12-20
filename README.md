@@ -146,7 +146,7 @@ ctest --test-dir build-asan --output-on-failure
 - Rules are plain functions in a table and never touch the disk, so they can be tested with made-up files.
 - A path that cannot be read is listed and counted, and has its own exit code. An incomplete scan should not look clean.
 - A failed account lookup (for example, a directory server that is down) is reported as unreadable, not as an unknown owner.
-- File names are escaped in both formats, so a newline in a name cannot fake a line of output. If a name is not valid UTF-8, JSON replaces the bad bytes and adds `path_hex` with the exact bytes.
+- File names are escaped in both formats, so a newline in a name cannot fake a line of output. If a name is not valid UTF-8, JSON replaces the bad bytes and adds `path_hex` (or `root_hex`) with the exact bytes.
 
 ## Limitations
 

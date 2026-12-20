@@ -215,6 +215,8 @@ class EndToEnd(unittest.TestCase):
         finding = self.audit(code=2)["findings"][0]
         self.assertTrue(finding["path"].endswith("/bad\N{REPLACEMENT CHARACTER}"))
         self.assertEqual(bytes.fromhex(finding["path_hex"]), path)
+        report = self.audit(root=path, code=2)
+        self.assertEqual(bytes.fromhex(report["root_hex"]), path)
 
     def test_path_longer_than_the_system_limit(self):
         self.addCleanup(os.chdir, os.getcwd())
