@@ -32,3 +32,8 @@ enable_testing()
 add_executable(unit-tests tests/unit_tests.cpp)
 target_link_libraries(unit-tests PRIVATE auditor)
 add_test(NAME unit COMMAND unit-tests)
+
+find_package(Python3 REQUIRED COMPONENTS Interpreter)
+add_test(NAME end-to-end
+  COMMAND Python3::Interpreter ${CMAKE_SOURCE_DIR}/tests/end_to_end.py
+          $<TARGET_FILE:permission-auditor> -v)
