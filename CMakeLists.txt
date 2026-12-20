@@ -26,3 +26,9 @@ target_include_directories(auditor PUBLIC src)
 
 add_executable(permission-auditor src/main.cpp)
 target_link_libraries(permission-auditor PRIVATE auditor)
+
+enable_testing()
+
+add_executable(unit-tests tests/unit_tests.cpp)
+target_link_libraries(unit-tests PRIVATE auditor)
+add_test(NAME unit COMMAND unit-tests)
