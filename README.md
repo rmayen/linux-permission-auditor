@@ -6,7 +6,7 @@ It targets Linux and also builds on macOS. Windows is not supported.
 
 ## Build
 
-Needs CMake 3.16 or newer and a C++17 compiler.
+Needs CMake 3.20 or newer and a C++17 compiler.
 
 ```bash
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
@@ -123,7 +123,7 @@ One path can match several rules.
 
 ## Test
 
-The end-to-end tests need Python 3 and no extra packages.
+The end-to-end tests need Python 3 and no extra packages. Without Python, CMake prints a warning and leaves them out; everything else still builds. CI sets `-DREQUIRE_END_TO_END_TESTS=ON`, which makes a missing Python an error.
 
 ```bash
 ctest --test-dir build --output-on-failure
@@ -137,7 +137,7 @@ cmake --build build-asan --parallel 2
 ctest --test-dir build-asan --output-on-failure
 ```
 
-`tests/unit_tests.cpp` checks the rules with hand-made metadata. `tests/end_to_end.py` runs the program on temporary trees with real modes. Only root can give a file an unused owner, so that end-to-end test is skipped for normal users, and the rule is covered by a unit test. The test for names that are not UTF-8 is skipped on filesystems that refuse them, such as APFS.
+`tests/unit_tests.cpp` checks the rules with hand-made metadata. `tests/scan_tests.cpp` checks what happens when an account lookup fails or a directory is swapped for a symlink during a scan. `tests/end_to_end.py` runs the program on temporary trees with real modes. Only root can give a file an unused owner, so those end-to-end tests are skipped for normal users, and the rule is covered by a unit test. The `--one-file-system` end-to-end test uses `/dev` on Linux and is skipped on macOS, where a unit test covers the device check. The test for names that are not UTF-8 is skipped on filesystems that refuse them, such as APFS.
 
 ## Design decisions
 

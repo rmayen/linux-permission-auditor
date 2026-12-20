@@ -19,13 +19,13 @@ jobs:
 
       - name: Release build
         run: |
-          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DREQUIRE_END_TO_END_TESTS=ON
           cmake --build build --parallel 2
           ctest --test-dir build -V
 
       - name: Build with AddressSanitizer and UBSan
         run: |
-          cmake -S . -B build-asan -DCMAKE_BUILD_TYPE=Debug -DSANITIZE=ON
+          cmake -S . -B build-asan -DCMAKE_BUILD_TYPE=Debug -DSANITIZE=ON -DREQUIRE_END_TO_END_TESTS=ON
           cmake --build build-asan --parallel 2
           ctest --test-dir build-asan -V
 
