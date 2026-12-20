@@ -1,0 +1,35 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Release build
+        run: |
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+          cmake --build build --parallel 2
+          ctest --test-dir build -V
+
+      - name: Build with AddressSanitizer and UBSan
+        run: |
+          cmake -S . -B build-asan -DCMAKE_BUILD_TYPE=Debug -DSANITIZE=ON
+          cmake --build build-asan --parallel 2
+          ctest --test-dir build-asan -V
+
+      # Covers the unknown owner test, which is skipped for normal users.
+      - name: Run the tests again as root
+        if: runner.os == 'Linux'
+        run: sudo ctest --test-dir build-asan -V
