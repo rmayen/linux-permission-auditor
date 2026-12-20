@@ -152,6 +152,8 @@ ctest --test-dir build-asan --output-on-failure
 
 - It looks at mode bits only. ACLs, capabilities, SELinux, AppArmor and mount options are not checked.
 - Each path is judged alone. A 0666 file inside a 0700 directory is still reported.
+- Group-writable directories are not reported.
+- Do not trust a scan of a tree that someone else can change while it runs. If a directory is swapped for a symlink just before it is opened, the scan refuses to follow it, but a swapped parent directory can lead the scan outside the tree and make the results misleading.
 - Setuid programs such as `sudo` are normal. The finding means "check this", not "this is wrong".
 - Sensitive files are matched by name, not content, so `*.key` can match harmless files and a renamed key is missed.
 - World-writable sockets, pipes and devices are not reported, because many are meant to be that way.
