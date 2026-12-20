@@ -8,7 +8,7 @@ Lookup lookup_result(bool found, int error) {
     if (found) {
         return Lookup::found;
     }
-    // The manual says errno may be 0, ENOENT or ESRCH when the ID simply does not exist.
+    // The manual says errno may be 0, ENOENT or ESRCH when the ID does not exist.
     if (error == 0 || error == ENOENT || error == ESRCH) {
         return Lookup::not_found;
     }

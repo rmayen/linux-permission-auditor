@@ -12,7 +12,6 @@ struct FileInfo {
     bool group_known = true;
 };
 
-// The part after the last slash.
 inline std::string base_name(const std::string& path) {
     return path.substr(path.rfind('/') + 1);
 }
