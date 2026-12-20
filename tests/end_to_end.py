@@ -327,9 +327,12 @@ class EndToEnd(unittest.TestCase):
 
     def test_failed_write_is_an_error(self):
         # The shell starts the program with stdout closed.
-        command = ["sh", "-c", 'exec "$0" "$1" >&-', PROGRAM, self.root]
-        result = subprocess.run(command, capture_output=True, timeout=60)
-        self.assertEqual(result.returncode, 1, result)
+        for argument in (self.root, "--help"):
+            with self.subTest(argument=argument):
+                command = ["sh", "-c", 'exec "$0" "$1" >&-', PROGRAM, argument]
+                result = subprocess.run(command, capture_output=True, timeout=60)
+                self.assertEqual(result.returncode, 1, result)
+                self.assertIn(b"could not write the output", result.stderr)
 
 
 if __name__ == "__main__":

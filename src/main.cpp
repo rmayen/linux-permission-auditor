@@ -11,6 +11,15 @@ namespace {
 
 enum ExitCode { exit_clean = 0, exit_error = 1, exit_findings = 2, exit_incomplete = 3 };
 
+// A full disk or closed stdout must not look like finished output.
+bool output_written() {
+    if (std::cout.flush()) {
+        return true;
+    }
+    std::cerr << "permission-auditor: could not write the output\n";
+    return false;
+}
+
 int run(const Options& options) {
     Report report;
     report.root = options.scan.root;
@@ -27,9 +36,7 @@ int run(const Options& options) {
     } else {
         write_text(std::cout, report);
     }
-    // A full disk or closed stdout must not look like a finished report.
-    if (!std::cout.flush()) {
-        std::cerr << "permission-auditor: could not write the report\n";
+    if (!output_written()) {
         return exit_error;
     }
 
@@ -50,7 +57,7 @@ int main(int argc, char* argv[]) {
         }
         if (options->help) {
             std::cout << usage();
-            return exit_clean;
+            return output_written() ? exit_clean : exit_error;
         }
         return run(*options);
     } catch (const std::exception& error) {
