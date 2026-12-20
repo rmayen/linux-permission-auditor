@@ -2,36 +2,17 @@
 // cases that need root to create, such as files with no owner, run anywhere.
 
 #include "accounts.h"
+#include "check.h"
 #include "escape.h"
 #include "output.h"
 #include "rules.h"
 #include "scanner.h"
 
-#include <iostream>
+#include <cerrno>
 #include <sstream>
 #include <string>
 #include <sys/stat.h>
 #include <unistd.h>
-
-static int failures = 0;
-
-static void check_equal(const std::string& actual, const std::string& expected, int line) {
-    if (actual != expected) {
-        std::cerr << "line " << line << ": expected <" << expected << "> but got <" << actual
-                  << ">\n";
-        failures++;
-    }
-}
-
-static void check_true(bool ok, const char* text, int line) {
-    if (!ok) {
-        std::cerr << "line " << line << ": failed: " << text << "\n";
-        failures++;
-    }
-}
-
-#define CHECK_EQUAL(actual, expected) check_equal(actual, expected, __LINE__)
-#define CHECK(...) check_true((__VA_ARGS__), #__VA_ARGS__, __LINE__)
 
 // The IDs of the rules a file breaks, joined with spaces.
 static std::string rules_for(const FileInfo& file) {
@@ -80,6 +61,12 @@ static void test_unknown_accounts() {
     CHECK_EQUAL(rules_for(FileInfo{"f", S_IFREG | 0644, true, false}), "unknown-group");
     CHECK_EQUAL(rules_for(FileInfo{"f", S_IFLNK | 0777, false, false}),
                 "unknown-owner unknown-group");
+
+    CHECK(lookup_result(true, 0) == Lookup::found);
+    CHECK(lookup_result(false, 0) == Lookup::not_found);
+    CHECK(lookup_result(false, ENOENT) == Lookup::not_found);
+    CHECK(lookup_result(false, ESRCH) == Lookup::not_found);
+    CHECK(lookup_result(false, EIO) == Lookup::failed);
 
     CHECK(look_up_user(getuid()) == Lookup::found);
     CHECK(look_up_group(getgid()) == Lookup::found);
@@ -200,8 +187,5 @@ int main() {
     test_exclude();
     test_escaping();
     test_output();
-    if (failures == 0) {
-        std::cout << "all unit tests passed\n";
-    }
-    return failures == 0 ? 0 : 1;
+    return finish_tests();
 }

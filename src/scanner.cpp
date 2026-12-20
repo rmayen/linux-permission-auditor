@@ -1,7 +1,5 @@
 #include "scanner.h"
 
-#include "accounts.h"
-
 #include <algorithm>
 #include <cerrno>
 #include <dirent.h>
@@ -51,20 +49,22 @@ int list_directory(const std::string& path, bool follow_symlink, std::vector<std
     }
 }
 
-// Many files share few owners, so each ID is looked up once. A failed lookup is
-// recorded as unreadable and does not count as an unknown account.
+// Many files share few owners, so each ID is looked up once.
 template <typename Id>
-bool account_known(Id id, Lookup (*look_up)(Id), std::map<Id, Lookup>& cache,
-                   const std::string& path, ScanSummary& summary) {
-    auto found = cache.find(id);
-    if (found == cache.end()) {
-        found = cache.emplace(id, look_up(id)).first;
-        if (found->second == Lookup::failed) {
-            summary.unreadable.push_back(
-                {path, "account lookup failed for ID " + std::to_string(id)});
-        }
+Lookup cached_lookup(Id id, Lookup (*look_up)(Id), std::map<Id, Lookup>& cache) {
+    auto entry = cache.find(id);
+    if (entry == cache.end()) {
+        entry = cache.emplace(id, look_up(id)).first;
     }
-    return found->second != Lookup::not_found;
+    return entry->second;
+}
+
+// Several problems with one path are joined, so it is counted once.
+void add_problem(std::string& problems, const std::string& problem) {
+    if (!problems.empty()) {
+        problems += "; ";
+    }
+    problems += problem;
 }
 
 } // namespace
@@ -86,7 +86,8 @@ bool is_excluded(const std::string& relative_path, const std::vector<std::string
     return false;
 }
 
-ScanSummary scan(const ScanOptions& options, const std::function<void(const FileInfo&)>& on_file) {
+ScanSummary scan(const ScanOptions& options, const std::function<void(const FileInfo&)>& on_file,
+                 const AccountLookups& accounts) {
     // The user named the root, so a symlink there is followed (stat, not lstat).
     struct stat root_status {};
     if (stat(options.root.c_str(), &root_status) != 0) {
@@ -115,21 +116,34 @@ ScanSummary scan(const ScanOptions& options, const std::function<void(const File
             continue;
         }
 
+        // A failed lookup is a problem to report, not proof of an unknown account.
+        std::string problems;
+        const Lookup user = cached_lookup(status.st_uid, accounts.user, users);
+        const Lookup group = cached_lookup(status.st_gid, accounts.group, groups);
+        if (user == Lookup::failed) {
+            add_problem(problems, "user lookup failed for ID " + std::to_string(status.st_uid));
+        }
+        if (group == Lookup::failed) {
+            add_problem(problems, "group lookup failed for ID " + std::to_string(status.st_gid));
+        }
+
         FileInfo file;
         file.path = path;
         file.mode = status.st_mode;
-        file.owner_known = account_known(status.st_uid, look_up_user, users, path, summary);
-        file.group_known = account_known(status.st_gid, look_up_group, groups, path, summary);
+        file.owner_known = user != Lookup::not_found;
+        file.group_known = group != Lookup::not_found;
         summary.paths_checked++;
         on_file(file);
 
-        if (!S_ISDIR(status.st_mode)) {
-            continue;
-        }
         std::vector<std::string> names;
-        const int error = list_directory(path, is_root, names);
-        if (error != 0) {
-            summary.unreadable.push_back({path, error_text(error)});
+        if (S_ISDIR(status.st_mode)) {
+            const int error = list_directory(path, is_root, names);
+            if (error != 0) {
+                add_problem(problems, error_text(error));
+            }
+        }
+        if (!problems.empty()) {
+            summary.unreadable.push_back({path, problems});
         }
         // Sorted for repeatable output; reversed because the stack pops the last one first.
         std::sort(names.rbegin(), names.rend());

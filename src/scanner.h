@@ -1,5 +1,6 @@
 #pragma once
 
+#include "accounts.h"
 #include "file_info.h"
 
 #include <cstddef>
@@ -31,4 +32,5 @@ bool is_excluded(const std::string& relative_path, const std::vector<std::string
 // Calls on_file for the root and everything below it. Symlinks are reported but
 // never followed, except when the root itself is one. Throws std::system_error
 // if the root cannot be examined; later problems go into the summary.
-ScanSummary scan(const ScanOptions& options, const std::function<void(const FileInfo&)>& on_file);
+ScanSummary scan(const ScanOptions& options, const std::function<void(const FileInfo&)>& on_file,
+                 const AccountLookups& accounts = {});
