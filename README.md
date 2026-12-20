@@ -99,7 +99,7 @@ rm -r demo
 | ID | Severity | Matches |
 | --- | --- | --- |
 | `world-writable-file` | high | Regular file any user can write |
-| `world-writable-dir` | high | Directory any user can write, without the sticky bit |
+| `world-writable-dir` | high | Directory where any user can add and delete entries: write and execute for others, no sticky bit |
 | `sensitive-world-readable` | high | Sensitive file name, readable by everyone |
 | `sensitive-group-readable` | medium | Sensitive file name, readable by its group but not everyone |
 | `setuid-executable` | medium | Executable file with the setuid bit |

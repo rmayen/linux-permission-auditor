@@ -52,6 +52,8 @@ static void test_world_writable() {
     CHECK_EQUAL(rules_for(S_IFREG | 0777), "world-writable-file group-writable-executable");
     CHECK_EQUAL(rules_for(S_IFREG | 01666), "world-writable-file");
     CHECK_EQUAL(rules_for(S_IFDIR | 0777), "world-writable-dir");
+    CHECK_EQUAL(rules_for(S_IFDIR | 0773), "world-writable-dir");
+    CHECK_EQUAL(rules_for(S_IFDIR | 0776), "");
     CHECK_EQUAL(rules_for(S_IFDIR | 01777), "");
     CHECK_EQUAL(rules_for(S_IFLNK | 0777), "");
     CHECK_EQUAL(rules_for(S_IFSOCK | 0777), "");

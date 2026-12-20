@@ -26,10 +26,13 @@ bool world_writable_file(const FileInfo& file) {
     return S_ISREG(file.mode) && (file.mode & S_IWOTH) != 0;
 }
 
-// With the sticky bit, users can only delete or rename their own entries,
-// which is why /tmp (mode 1777) is fine and a plain 0777 directory is not.
+// Changing entries takes both write and search (execute) permission. With the
+// sticky bit, users can only delete or rename their own entries, which is why
+// /tmp (mode 1777) is fine and a plain 0777 directory is not.
 bool world_writable_dir(const FileInfo& file) {
-    return S_ISDIR(file.mode) && (file.mode & S_IWOTH) != 0 && (file.mode & S_ISVTX) == 0;
+    const bool others_can_change_entries =
+        (file.mode & S_IWOTH) != 0 && (file.mode & S_IXOTH) != 0;
+    return S_ISDIR(file.mode) && others_can_change_entries && (file.mode & S_ISVTX) == 0;
 }
 
 bool sensitive_world_readable(const FileInfo& file) {
